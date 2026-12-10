@@ -1,7 +1,0 @@
-[
-  { "type":"kick",   "slug":"cartoongalaxy",   "name":"EN VIVO · KICK",   "live":true, "access":"free", "poster":"imagenes/kick.png" },
-  { "type":"twitch", "slug":"cartoongalaxytv", "name":"EN VIVO · TWITCH", "live":true, "access":"free", "poster":"imagenes/twitch.png" },
-
-  { "type":"ok", "id":"8896438738686",  "name":"Cartoon Network",       "access":"free", "poster":"imagenes/cartoon.jpeg" },
-  { "type":"ok", "id":"9586717892350",  "name":"Programación Especial", "access":"free", "poster":"imagenes/programacion-especial.jpg" }
-]
