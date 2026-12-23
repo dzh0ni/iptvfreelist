@@ -214,6 +214,20 @@ select.search.on{
   color:#aab8ce;font-size:9px;line-height:1.1;padding:2px;
 }
 
+/* ---------- botón "cargar más" (parche 7) ---------- */
+.more{
+  display:block;width:calc(100% - 14px);margin:10px 7px 4px;
+  background:#16203a;border:1px solid var(--border);color:var(--acc);
+  padding:10px;border-radius:10px;cursor:pointer;font-weight:700;
+  font-size:11.5px;letter-spacing:.08em;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:border-color .15s,box-shadow .15s,transform .1s;
+}
+.more:hover,.more:focus-visible{
+  border-color:var(--acc);box-shadow:var(--aura);outline:none;
+}
+.more:active{transform:translateY(1px)}
+
 /* ---------- stage ---------- */
 .stage{display:flex;flex-direction:column;gap:11px;min-width:0;min-height:0}
 .player-wrap{
@@ -223,9 +237,11 @@ select.search.on{
 #player{width:100%;height:100%;display:block;background:#000}
 .empty{
   position:absolute;inset:0;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:8px;pointer-events:none;
+  align-items:center;justify-content:center;gap:8px;
   text-align:center;padding:0 18px;
   background:radial-gradient(700px 340px at 50% 40%,#141d30,#000);
+  /* parche 4: ahora es clicable */
+  cursor:pointer;border:0;font-family:inherit;color:inherit;
 }
 .empty .big{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
 .empty .big i{color:var(--acc);font-size:22px}
@@ -491,10 +507,14 @@ html:-webkit-full-screen .ghost i{font-size:10px}
   <section class="stage">
     <div class="player-wrap" id="playerWrap">
       <video id="player" playsinline controls preload="metadata"></video>
-      <div id="empty" class="empty">
-        <p class="big"><i class="fa-solid fa-tv"></i> Elige un canal pa arrancar</p>
-        <p class="hint">pulsa <b>CANALES</b> para abrir el panel · o el <b>dado</b> y que decida el azar</p>
-      </div>
+
+      <!-- parche 4: overlay clicable que abre el panel -->
+      <button id="empty" class="empty" type="button"
+              title="Abrir el panel de canales">
+        <span class="big"><i class="fa-solid fa-tv"></i> Elige un canal pa arrancar</span>
+        <span class="hint">pulsa aquí y abre <b>CANALES</b> · o el <b>dado</b> y que decida el azar</span>
+      </button>
+
       <div id="loading" class="loading" hidden>
         <span class="dot"></span><span id="loadingTxt">Cargando…</span>
       </div>
@@ -704,7 +724,11 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
 /* ---------- ruta de la LISTA BASE (solo lectura) ---------- */
 const BASE_M3U = 'https://raw.githubusercontent.com/dzh0ni/iPTV-FREE-LIST/master/iptvfreelist.m3u';
 
-const RENDER_MAX = 400;
+/* ============================================================
+   PARCHE 7 · paginación incremental
+   ============================================================ */
+const PAGE_SIZE = 400;
+let renderLimit = PAGE_SIZE;
 
 /* ---------- almacén ---------- */
 const store = {
@@ -782,10 +806,14 @@ async function readBase(path){
   for (const u of baseCandidates(path)){
     try{
       const r = await tfetch(u, 12000, { cache:'no-store' });
-      if (!r.ok) continue;
+      if (!r.ok){ console.warn('[base] HTTP', r.status, u); continue; }
       const t = await r.text();
       if (t && t.trim() && /#EXTM3U|#EXTINF/i.test(t)) return { text:t, from:u };
-    }catch{}
+      console.warn('[base] contenido no-M3U en', u);
+    }catch(err){
+      /* PARCHE 5 · error real a consola en vez de silencio */
+      console.warn('[base] fallo al leer', u, '·', err && err.message ? err.message : err);
+    }
   }
   return null;
 }
@@ -808,6 +836,7 @@ async function loadBase(pathOverride){
 
   state.items  = items;
   state.base   = true;
+  renderLimit  = PAGE_SIZE;      /* PARCHE 7 · reset de paginación */
   resetPlayer();
   renderGroups();
   render();
@@ -894,6 +923,7 @@ function renderGroups(){
   syncClearUI();
 }
 
+/* ---------- pool: índices visibles según filtro + categoría ---------- */
 function pool(){
   const q = state.filter.toLowerCase().trim();
   const out = [];
@@ -905,35 +935,37 @@ function pool(){
   return out;
 }
 
-/* ---------- render ---------- */
+/* ============================================================
+   PARCHE 1 · render() usa pool() (una sola fuente de verdad)
+   PARCHE 7 · paginación incremental con "cargar más"
+   ============================================================ */
 function render(){
-  const list=$('#list'); list.innerHTML='';
-  const q=state.filter.toLowerCase().trim();
-  const all=$('#count');
+  const list = $('#list'); list.innerHTML = '';
+  const all  = $('#count');
 
-  const vis = state.items.map((it,i)=>({it,i}))
-    .filter(({it})=> !state.group || groupOf(it)===state.group)
-    .filter(({it})=> !q || it.name.toLowerCase().includes(q));
+  /* índices visibles = pool() */
+  const vis = pool();
+  const filtered = !!(state.group || state.filter.trim());
 
-  const filtered = !!(state.group || q);
   all.textContent = filtered ? vis.length + '/' + state.items.length : vis.length;
   all.title = filtered
     ? vis.length + ' visibles de ' + state.items.length + ' en la lista'
     : state.items.length + ' canales en la lista';
 
   if (!vis.length){
-    list.appendChild(el('p','group-title',
-      state.items.length
-        ? (state.group ? 'Nada en «' + state.group + '»' + (q ? ' con «' + state.filter + '»' : '')
-                       : 'Sin resultados para «' + state.filter + '»')
-        : 'Lista vacía · pulsa LISTA'));
+    const msg = state.items.length
+      ? (state.group ? 'Nada en «' + state.group + '»' + (state.filter ? ' con «' + state.filter + '»' : '')
+                     : 'Sin resultados para «' + state.filter + '»')
+      : 'Lista vacía · pulsa LISTA';
+    list.appendChild(el('p','group-title', msg));
     return;
   }
 
-  const shown = vis.slice(0, RENDER_MAX);
+  const shown = vis.slice(0, renderLimit);
 
-  let lastGroup=null;
-  for (const {it,i} of shown){
+  let lastGroup = null;
+  for (const i of shown){
+    const it = state.items[i];
 
     if (groupOf(it) !== lastGroup && !state.group){
       list.appendChild(el('div','group-title', groupOf(it)));
@@ -968,9 +1000,21 @@ function render(){
     list.appendChild(btn);
   }
 
-  if (vis.length > RENDER_MAX){
-    list.appendChild(el('p','group-title',
-      'Mostrando '+RENDER_MAX+' de '+vis.length+' · afina con el buscador o la categoría'));
+  /* PARCHE 7 · botón cargar más en vez de cortar en seco */
+  if (vis.length > renderLimit){
+    const rest = vis.length - renderLimit;
+    const more = el('button','more');
+    more.type = 'button';
+    more.innerHTML = I('angles-down') + ' Cargar ' + Math.min(rest, PAGE_SIZE) +
+                     ' más · quedan ' + rest;
+    more.onclick = () => {
+      renderLimit += PAGE_SIZE;
+      render();
+      /* deja el botón a la vista tras repintar */
+      const m = document.querySelector('.more');
+      if (m) m.scrollIntoView({block:'nearest'});
+    };
+    list.appendChild(more);
   }
 }
 
@@ -1002,6 +1046,7 @@ $('#btnClearSearch').onclick = () => {
   const s = $('#search');
   s.value = '';
   state.filter = '';
+  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
   render();
   syncClearUI();
   s.focus();
@@ -1010,6 +1055,7 @@ $('#btnClearSearch').onclick = () => {
 $('#btnClearGroup').onclick = () => {
   state.group = '';
   store.set('loco.group', '');
+  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
   renderGroups();
   render();
   $('#list').scrollTop = 0;
@@ -1188,20 +1234,60 @@ async function play(i, start=null){
   const url   = it.url;
   const isHls = /\.m3u8(\?|$)/i.test(url);
 
+  /* PARCHE 6 · hls.js → HLS nativo (Safari/iOS) → aviso claro */
+  const nativeHls = !!player.canPlayType('application/vnd.apple.mpegurl');
+
   if (isHls && window.Hls && window.Hls.isSupported()){
+    /* ============================================================
+       PARCHE ARRANQUE RÁPIDO · configuración afinada para IPTV
+       ============================================================ */
     const h = new Hls({
-      lowLatencyMode:true,
-      manifestLoadingTimeOut:12000,
-      manifestLoadingMaxRetry:2
+      enableWorker: true,
+
+      /* --- arranque instantáneo en vivo --- */
+      lowLatencyMode: false,        // ← OFF: los canales IPTV son HLS normal
+      liveSyncDurationCount: 2,     // ← LA CLAVE: 2 segmentos, no 3-4
+      maxBufferLength: 20,          // llena rápido
+      maxMaxBufferLength: 60,       // tope si la red va bien
+      backBufferLength: 30,         // tira lo visto → menos memoria
+      maxBufferSize: 60 * 1000 * 1000,
+
+      /* --- calidad automática --- */
+      startLevel: -1,
+
+      /* --- timeouts --- */
+      manifestLoadingTimeOut: 15000,
+      manifestLoadingMaxRetry: 2,
+      fragLoadingTimeOut: 20000
     });
     state.hls = h;
 
+    /* PARCHE: play() en MANIFEST_PARSED, no en loadedmetadata */
     h.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(autoplayBlocked));
+
+    /* PARCHE: avisa si el codec es HEVC/AV1 (se oye pero no se ve) */
+    h.on(Hls.Events.LEVEL_LOADED, (_, data) => {
+      const vc = data.details && data.details.videoCodec;
+      if (vc && /^(hvc|hev|av01|dvh)/i.test(vc)){
+        console.warn('[codec] HEVC/AV1 detectado:', vc, '· puede no decodificar');
+        warn(I('circle-info')+' Ese canal trae vídeo <b>'+escapeHTML(vc)+'</b> · '+
+             'si se oye pero no se ve, prueba otro.', 6000);
+      }
+    });
 
     h.on(Hls.Events.ERROR, (_, data) => {
       if (!data.fatal) return;
       if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !h.netTried){ h.netTried = true; h.startLoad(); return; }
       if (data.type === Hls.ErrorTypes.MEDIA_ERROR   && !h.medTried){ h.medTried = true; h.recoverMediaError(); return; }
+
+      /* si el HLS nativo existe, probamos por ahí antes de rendirnos */
+      if (nativeHls){
+        stopHls();
+        player.src = url;
+        player.play().catch(autoplayBlocked);
+        warn(I('circle-info')+' hls.js falló · probando HLS nativo del navegador…', 5000);
+        return;
+      }
 
       stopHls();
       loading(false);
@@ -1212,14 +1298,30 @@ async function play(i, start=null){
     h.loadSource(url);
     h.attachMedia(player);
 
+  } else if (isHls && nativeHls){
+    /* hls.js no disponible o no soportado, pero el navegador sí traga HLS */
+    player.src = url;
+    player.play().catch(autoplayBlocked);
+    if (!window.Hls)
+      warn(I('circle-info')+' Reproduciendo con HLS nativo del navegador (hls.js no cargó).', 4000);
+
   } else {
+    /* PARCHE 6 · si es HLS y NO hay ninguna vía, avisamos claro */
+    if (isHls && !window.Hls && !nativeHls){
+      loading(false);
+      warn(I('triangle-exclamation')+' Este navegador no puede reproducir HLS y hls.js no cargó. '+
+           'Revisa tu conexión al CDN o prueba otro canal.', 9000);
+      return;
+    }
     player.src = url;
     player.play().catch(autoplayBlocked);
   }
 
   wdLast=0; wdStuck=0;
   console.log('[play]', clean(it.name), '· categoría:', groupOf(it), '· t:', t,
-              '· hls:', isHls, '· lista:', state.base ? 'BASE' : 'usuario',
+              '· hls:', isHls, '· hls.js:', !!(window.Hls && window.Hls.isSupported()),
+              '· nativo:', nativeHls,
+              '· lista:', state.base ? 'BASE' : 'usuario',
               '· vista:', state.view);
 }
 
@@ -1266,14 +1368,19 @@ setInterval(()=>{
   } else wdStuck = 0;
 }, 400);
 
-/* ---------- retomar ---------- */
+/* ============================================================
+   PARCHE 3 · savePos() robusto
+   Guarda la posición del canal ACTUAL con clamp de duración.
+   ============================================================ */
 function savePos(){
   const it = state.items[state.index];
-  if (!it || !isFinite(player.currentTime) || player.currentTime < 5) return;
+  if (!it) return;
   const abs = player.currentTime;
+  if (!isFinite(abs) || abs < 5) return;
   const dur = player.duration;
-  if (isFinite(dur) && abs > dur - 20) return;
-  state.resume[it.url] = abs; store.set('loco.resume', state.resume);
+  if (isFinite(dur) && dur > 0 && abs > dur - 20) return;
+  state.resume[it.url] = abs;
+  store.set('loco.resume', state.resume);
 }
 setInterval(savePos, 5000);
 window.addEventListener('beforeunload', savePos);
@@ -1329,7 +1436,9 @@ player.addEventListener('ended', ()=>{
   next(true);
 });
 
-/* ---------- navegación ---------- */
+/* ============================================================
+   PARCHE 2 · next() con shuffle sin repetir el actual
+   ============================================================ */
 function next(auto=false){
   const p = pool();
   if (!p.length) return;
@@ -1337,7 +1446,8 @@ function next(auto=false){
   let i;
   if (state.shuffle){
     i = p[Math.floor(Math.random()*p.length)];
-    if (auto && p.length > 1 && i === state.index)
+    /* si hay más de un canal, nunca repetimos el actual */
+    if (p.length > 1 && i === state.index)
       i = p[(p.indexOf(i)+1) % p.length];
   } else {
     const pos = p.indexOf(state.index);
@@ -1359,11 +1469,17 @@ function seekBy(d){
 /* ---------- controles ---------- */
 $('#btnNext').onclick = ()=>next();
 $('#btnPrev').onclick = prev;
-$('#search').oninput  = e => { state.filter = e.target.value; render(); syncClearUI(); };
+$('#search').oninput  = e => {
+  state.filter = e.target.value;
+  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
+  render();
+  syncClearUI();
+};
 
 $('#groupSel').onchange = e => {
   state.group = e.target.value;
   store.set('loco.group', state.group);
+  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
   renderGroups();
   render();
   $('#list').scrollTop = 0;
@@ -1371,6 +1487,15 @@ $('#groupSel').onchange = e => {
     ? I('folder-open')+' Categoría <b>'+escapeHTML(state.group)+'</b> · '+
       state.items.filter(it=>groupOf(it)===state.group).length+' entradas.'
     : I('layer-group')+' Mostrando todas las categorías.', 3200);
+};
+
+/* PARCHE 4 · el overlay abre el panel */
+$('#empty').onclick = () => {
+  if (!sideOn()) toggleSide();
+  else {
+    const s = $('#search');
+    if (s) s.focus();
+  }
 };
 
 /* BASE */
@@ -1427,6 +1552,7 @@ $('#btnReload').onclick = async ()=>{
   warn(I('rotate-right')+' Releyendo tu lista guardada…');
   state.items = await loadPlaylist();
   unmarkBase();
+  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset de paginación */
   resetPlayer();
   renderGroups();
   render();
@@ -1462,6 +1588,7 @@ addEventListener('drop', async e=>{
   if (!items.length){ warn(I('triangle-exclamation')+' Ese archivo no tiene entradas válidas.', 6000); return; }
   state.items = items;
   unmarkBase();
+  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset de paginación */
   resetPlayer();
   renderGroups();
   render();
@@ -1567,6 +1694,7 @@ $('#btnSave').onclick = ()=>{
   state.items = items;
 
   unmarkBase();
+  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset de paginación */
   resetPlayer();
   renderGroups();
   render();
