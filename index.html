@@ -160,6 +160,17 @@ body{
 }
 .search:focus{border-color:var(--blue)}
 
+/* ============================================================
+   PARCHE · quita la "X" nativa duplicada de los input[type=search]
+   (Chrome/Edge/Safari añaden su propia X; ahora solo queda la tuya)
+   ============================================================ */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration{
+  -webkit-appearance:none;
+  appearance:none;
+}
+input[type="search"]::-ms-clear{display:none;width:0;height:0}
+
 select.search{
   appearance:none;-webkit-appearance:none;-moz-appearance:none;
   cursor:pointer;padding-right:30px;font-size:13px;font-weight:600;
@@ -214,7 +225,7 @@ select.search.on{
   color:#aab8ce;font-size:9px;line-height:1.1;padding:2px;
 }
 
-/* ---------- botón "cargar más" (parche 7) ---------- */
+/* ---------- botón "cargar más" ---------- */
 .more{
   display:block;width:calc(100% - 14px);margin:10px 7px 4px;
   background:#16203a;border:1px solid var(--border);color:var(--acc);
@@ -240,7 +251,6 @@ select.search.on{
   align-items:center;justify-content:center;gap:8px;
   text-align:center;padding:0 18px;
   background:radial-gradient(700px 340px at 50% 40%,#141d30,#000);
-  /* parche 4: ahora es clicable */
   cursor:pointer;border:0;font-family:inherit;color:inherit;
 }
 .empty .big{margin:0;font-size:19px;display:flex;align-items:center;gap:10px}
@@ -305,6 +315,24 @@ dialog::backdrop{background:rgba(0,0,0,.75);backdrop-filter:blur(3px)}
   font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;
   color:var(--muted);margin-top:4px;
 }
+
+/* ---------- pestañas del modal ---------- */
+.tabs{
+  display:flex;gap:6px;border-bottom:1px solid var(--border);
+  padding:0 22px;margin:0 -22px;flex:none;
+}
+.tab{
+  background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--muted);padding:11px 14px;cursor:pointer;font-weight:700;
+  font-size:11.5px;letter-spacing:.07em;font-family:inherit;
+  display:inline-flex;align-items:center;gap:7px;transition:color .15s,border-color .15s;
+}
+.tab i{font-size:12px;pointer-events:none}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc)}
+.pane{display:flex;flex-direction:column;gap:11px}
+.pane[hidden]{display:none !important}
+
 .row{display:flex;gap:9px;align-items:stretch}
 .row .search{flex:1 1 auto;width:auto;min-width:0}
 .row .ghost{flex:none}
@@ -323,10 +351,16 @@ textarea:focus{border-color:var(--blue)}
 .dlg-foot .push{margin-right:auto}
 .hintline{font-size:11.5px;color:var(--muted);margin:-4px 0 0;line-height:1.5}
 .hintline.err{color:#ffb9df}
+.hintline.ok{color:var(--acc)}
 code{
   background:#1c2437;padding:1px 5px;border-radius:5px;
   font-size:11.5px;color:var(--acc);
 }
+
+/* ---------- PARCHE · pies de modal por pestaña ---------- */
+.dlg-foot[data-for="mine"] .foot-base{display:none !important}
+.dlg-foot[data-for="base"] .foot-mine{display:none !important}
+.dlg-foot[data-for="base"]{justify-content:flex-end}
 
 /* ===================== MÓVIL (de pie) ===================== */
 @media (max-width:900px){
@@ -421,6 +455,7 @@ html[data-view="tv"] .empty .hint{font-size:12px}
 
 html[data-view="tv"] dialog{max-height:94vh;width:min(760px,94vw)}
 html[data-view="tv"] .dlg-body{padding:14px 16px;gap:8px}
+html[data-view="tv"] .tabs{padding:0 16px;margin:0 -16px}
 html[data-view="tv"] textarea{min-height:110px}
 html[data-view="tv"] .dlg-foot{padding:10px 24px}
 
@@ -508,7 +543,6 @@ html:-webkit-full-screen .ghost i{font-size:10px}
     <div class="player-wrap" id="playerWrap">
       <video id="player" playsinline controls preload="metadata"></video>
 
-      <!-- parche 4: overlay clicable que abre el panel -->
       <button id="empty" class="empty" type="button"
               title="Abrir el panel de canales">
         <span class="big"><i class="fa-solid fa-tv"></i> Elige un canal pa arrancar</span>
@@ -558,43 +592,71 @@ html:-webkit-full-screen .ghost i{font-size:10px}
   <div class="dlg-body">
     <h3><i class="fa-solid fa-tv"></i> Lista M3U</h3>
 
-    <label for="m3uUrl">Descargar desde una URL</label>
-    <div class="row">
-      <input id="m3uUrl" class="search" type="url" spellcheck="false"
-             placeholder="https://…/iptvfreelist.m3u" autocomplete="off">
-      <button id="btnClearUrl" class="clear" title="Limpiar la URL" aria-label="Limpiar URL">
-        <i class="fa-solid fa-xmark"></i>
+    <!-- PARCHE UX · pestañas Mi lista / Base -->
+    <div class="tabs" role="tablist">
+      <button id="tabMine" class="tab active" role="tab" aria-selected="true" type="button">
+        <i class="fa-solid fa-user"></i> MI LISTA
       </button>
-      <button id="btnUrl" class="ghost" title="Descargar la M3U y volcarla en el cuadro">
-        <i class="fa-solid fa-download"></i><span>CARGAR</span>
+      <button id="tabBase" class="tab" role="tab" aria-selected="false" type="button">
+        <i class="fa-solid fa-cloud-arrow-down"></i> BASE
       </button>
     </div>
-    <p id="urlHint" class="hintline">Se descarga y se pega en el cuadro de abajo. Luego pulsa <b>GUARDAR</b> para dejarla fija.</p>
 
-    <label for="m3u">Contenido de la lista M3U</label>
-    <div class="row" style="align-items:flex-start">
-      <textarea id="m3u" spellcheck="false"
-        placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;...&quot; group-title=&quot;General&quot;,Nombre&#10;https://.../canal.m3u8"></textarea>
-      <button id="btnClearM3u" class="clear" title="Vaciar el cuadro" aria-label="Vaciar cuadro" style="height:auto;align-self:stretch">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
+    <!-- ---------- PANE · MI LISTA ---------- -->
+    <div id="paneMine" class="pane">
+      <label for="m3uUrl">Descargar desde una URL</label>
+      <div class="row">
+        <input id="m3uUrl" class="search" type="url" spellcheck="false"
+               placeholder="https://…/iptvfreelist.m3u" autocomplete="off">
+        <button id="btnClearUrl" class="clear" title="Limpiar la URL" aria-label="Limpiar URL">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <button id="btnUrl" class="ghost" title="Descargar la M3U y volcarla en el cuadro">
+          <i class="fa-solid fa-download"></i><span>CARGAR</span>
+        </button>
+      </div>
+      <p id="urlHint" class="hintline">Se descarga y se pega en el cuadro de abajo. Luego pulsa <b>GUARDAR</b> para dejarla fija.</p>
+
+      <label for="m3u">Contenido de la lista M3U</label>
+      <div class="row" style="align-items:flex-start">
+        <textarea id="m3u" spellcheck="false"
+          placeholder="#EXTM3U&#10;#EXTINF:-1 tvg-logo=&quot;...&quot; group-title=&quot;General&quot;,Nombre&#10;https://.../canal.m3u8"></textarea>
+        <button id="btnClearM3u" class="clear" title="Vaciar el cuadro" aria-label="Vaciar cuadro" style="height:auto;align-self:stretch">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- PARCHE UX · contador de entradas en vivo -->
+      <p id="m3uCount" class="hintline">0 entradas detectadas</p>
+      <p class="hintline">Al pulsar <b>GUARDAR</b> la lista queda en este navegador (y la usa al arrancar).</p>
     </div>
-    <p class="hintline">Al pulsar <b>GUARDAR</b> la lista queda en este navegador (y la usa al arrancar).</p>
 
-    <label>Lista base · solo lectura</label>
-    <button id="btnBaseDlg" class="ghost push" style="align-self:flex-start"
-            title="Cargar iptvfreelist.m3u sin tocar tu lista" aria-pressed="false">
-      <i class="fa-solid fa-cloud-arrow-down"></i><span>BASE</span>
-    </button>
-    <p id="baseHint" class="hintline">Carga <code>iptvfreelist.m3u</code> para verla. <b>No se guarda y no sustituye a tu lista.</b></p>
+    <!-- ---------- PANE · BASE ---------- -->
+    <div id="paneBase" class="pane" hidden>
+      <label>Lista base · solo lectura</label>
+      <button id="btnBaseDlg" class="ghost" style="align-self:flex-start"
+              title="Cargar iptvfreelist.m3u sin tocar tu lista" aria-pressed="false">
+        <i class="fa-solid fa-cloud-arrow-down"></i><span>BASE</span>
+      </button>
+      <p id="baseHint" class="hintline">Carga <code>iptvfreelist.m3u</code> para verla. <b>No se guarda y no sustituye a tu lista.</b></p>
+    </div>
   </div>
-  <div class="dlg-foot">
-    <div class="push" style="display:flex;flex-direction:column;gap:3px;min-width:0">
+
+  <!-- PARCHE · pie dinámico según pestaña -->
+  <div class="dlg-foot" id="dlgFoot" data-for="mine">
+    <!-- pie de MI LISTA -->
+    <div class="push foot-mine" style="display:flex;flex-direction:column;gap:3px;min-width:0">
       <button id="btnReset"  class="ghost"><i class="fa-solid fa-rotate-left"></i> RECARGAR GUARDADA</button>
       <span id="resetHint" class="hintline" style="margin:0">Vuelve a poner en el cuadro tu lista guardada en este navegador. No la toca hasta que pulses <b>GUARDAR</b>.</span>
     </div>
-    <button id="btnCancel" class="ghost"><i class="fa-solid fa-xmark"></i> CANCELAR</button>
-    <button id="btnSave"   class="ghost on"><i class="fa-solid fa-floppy-disk"></i> GUARDAR</button>
+    <button id="btnCancel" class="ghost foot-mine"><i class="fa-solid fa-xmark"></i> CANCELAR</button>
+    <button id="btnSave"   class="ghost on foot-mine"><i class="fa-solid fa-floppy-disk"></i> GUARDAR</button>
+
+    <!-- pie de BASE · solo lectura -->
+    <span class="hintline foot-base" style="margin-right:auto;align-self:center">
+      <i class="fa-solid fa-lock"></i> Lista base en <b>solo lectura</b> · no se guarda ni sustituye tu lista.
+    </span>
+    <button id="btnBaseClose" class="ghost on foot-base"><i class="fa-solid fa-check"></i> CERRAR</button>
   </div>
 </dialog>
 
@@ -724,9 +786,7 @@ https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8
 /* ---------- ruta de la LISTA BASE (solo lectura) ---------- */
 const BASE_M3U = 'https://raw.githubusercontent.com/dzh0ni/iPTV-FREE-LIST/master/iptvfreelist.m3u';
 
-/* ============================================================
-   PARCHE 7 · paginación incremental
-   ============================================================ */
+/* ---------- paginación incremental ---------- */
 const PAGE_SIZE = 400;
 let renderLimit = PAGE_SIZE;
 
@@ -742,7 +802,7 @@ const state = {
   base:false,
   side:  store.get('loco.side2', false),
   sideTv:store.get('loco.side.tv', true),
-  view:  'desktop',
+  view:  document.documentElement.dataset.view || 'desktop',
   resume:store.get('loco.resume', {}),
   volume:store.get('loco.volume', 1),
   muted: store.get('loco.muted',  false)
@@ -800,6 +860,7 @@ async function loadRaw(){
    LISTA BASE · iptvfreelist.m3u (remota, solo lectura)
    ============================================================ */
 function baseCandidates(path){
+  if (/^https?:\/\//i.test(path)) return [path];
   return [...new Set([path, './' + path.replace(/^\.\//,'')])];
 }
 async function readBase(path){
@@ -811,7 +872,6 @@ async function readBase(path){
       if (t && t.trim() && /#EXTM3U|#EXTINF/i.test(t)) return { text:t, from:u };
       console.warn('[base] contenido no-M3U en', u);
     }catch(err){
-      /* PARCHE 5 · error real a consola en vez de silencio */
       console.warn('[base] fallo al leer', u, '·', err && err.message ? err.message : err);
     }
   }
@@ -836,7 +896,7 @@ async function loadBase(pathOverride){
 
   state.items  = items;
   state.base   = true;
-  renderLimit  = PAGE_SIZE;      /* PARCHE 7 · reset de paginación */
+  renderLimit  = PAGE_SIZE;
   resetPlayer();
   renderGroups();
   render();
@@ -870,10 +930,16 @@ function unmarkBase(){
   markBaseUI();
 }
 
+/* PARCHE UX · icono dinámico del reload según lista activa */
 function syncReloadUI(){
   const b = $('#btnReload');
-  b.title = state.base ? 'Recargar la lista BASE (iptvfreelist.m3u)'
-                       : 'Releer tu lista guardada en este navegador';
+  if (state.base){
+    b.title = 'Recargar la lista BASE (iptvfreelist.m3u)';
+    b.innerHTML = I('cloud-arrow-down');
+  } else {
+    b.title = 'Releer tu lista guardada en este navegador';
+    b.innerHTML = I('rotate-right');
+  }
 }
 
 /* ============================================================
@@ -935,15 +1001,11 @@ function pool(){
   return out;
 }
 
-/* ============================================================
-   PARCHE 1 · render() usa pool() (una sola fuente de verdad)
-   PARCHE 7 · paginación incremental con "cargar más"
-   ============================================================ */
+/* ---------- render con paginación ---------- */
 function render(){
   const list = $('#list'); list.innerHTML = '';
   const all  = $('#count');
 
-  /* índices visibles = pool() */
   const vis = pool();
   const filtered = !!(state.group || state.filter.trim());
 
@@ -966,6 +1028,7 @@ function render(){
   let lastGroup = null;
   for (const i of shown){
     const it = state.items[i];
+    if (!it) continue;                    /* FIX 1 · blindaje anti-TypeError */
 
     if (groupOf(it) !== lastGroup && !state.group){
       list.appendChild(el('div','group-title', groupOf(it)));
@@ -1000,7 +1063,6 @@ function render(){
     list.appendChild(btn);
   }
 
-  /* PARCHE 7 · botón cargar más en vez de cortar en seco */
   if (vis.length > renderLimit){
     const rest = vis.length - renderLimit;
     const more = el('button','more');
@@ -1010,7 +1072,6 @@ function render(){
     more.onclick = () => {
       renderLimit += PAGE_SIZE;
       render();
-      /* deja el botón a la vista tras repintar */
       const m = document.querySelector('.more');
       if (m) m.scrollIntoView({block:'nearest'});
     };
@@ -1046,7 +1107,7 @@ $('#btnClearSearch').onclick = () => {
   const s = $('#search');
   s.value = '';
   state.filter = '';
-  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
+  renderLimit = PAGE_SIZE;
   render();
   syncClearUI();
   s.focus();
@@ -1055,7 +1116,7 @@ $('#btnClearSearch').onclick = () => {
 $('#btnClearGroup').onclick = () => {
   state.group = '';
   store.set('loco.group', '');
-  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
+  renderLimit = PAGE_SIZE;
   renderGroups();
   render();
   $('#list').scrollTop = 0;
@@ -1234,38 +1295,26 @@ async function play(i, start=null){
   const url   = it.url;
   const isHls = /\.m3u8(\?|$)/i.test(url);
 
-  /* PARCHE 6 · hls.js → HLS nativo (Safari/iOS) → aviso claro */
   const nativeHls = !!player.canPlayType('application/vnd.apple.mpegurl');
 
   if (isHls && window.Hls && window.Hls.isSupported()){
-    /* ============================================================
-       PARCHE ARRANQUE RÁPIDO · configuración afinada para IPTV
-       ============================================================ */
     const h = new Hls({
       enableWorker: true,
-
-      /* --- arranque instantáneo en vivo --- */
-      lowLatencyMode: false,        // ← OFF: los canales IPTV son HLS normal
-      liveSyncDurationCount: 2,     // ← LA CLAVE: 2 segmentos, no 3-4
-      maxBufferLength: 20,          // llena rápido
-      maxMaxBufferLength: 60,       // tope si la red va bien
-      backBufferLength: 30,         // tira lo visto → menos memoria
+      lowLatencyMode: false,
+      liveSyncDurationCount: 2,
+      maxBufferLength: 20,
+      maxMaxBufferLength: 60,
+      backBufferLength: 30,
       maxBufferSize: 60 * 1000 * 1000,
-
-      /* --- calidad automática --- */
       startLevel: -1,
-
-      /* --- timeouts --- */
       manifestLoadingTimeOut: 15000,
       manifestLoadingMaxRetry: 2,
       fragLoadingTimeOut: 20000
     });
     state.hls = h;
 
-    /* PARCHE: play() en MANIFEST_PARSED, no en loadedmetadata */
     h.on(Hls.Events.MANIFEST_PARSED, () => player.play().catch(autoplayBlocked));
 
-    /* PARCHE: avisa si el codec es HEVC/AV1 (se oye pero no se ve) */
     h.on(Hls.Events.LEVEL_LOADED, (_, data) => {
       const vc = data.details && data.details.videoCodec;
       if (vc && /^(hvc|hev|av01|dvh)/i.test(vc)){
@@ -1280,7 +1329,6 @@ async function play(i, start=null){
       if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !h.netTried){ h.netTried = true; h.startLoad(); return; }
       if (data.type === Hls.ErrorTypes.MEDIA_ERROR   && !h.medTried){ h.medTried = true; h.recoverMediaError(); return; }
 
-      /* si el HLS nativo existe, probamos por ahí antes de rendirnos */
       if (nativeHls){
         stopHls();
         player.src = url;
@@ -1299,14 +1347,12 @@ async function play(i, start=null){
     h.attachMedia(player);
 
   } else if (isHls && nativeHls){
-    /* hls.js no disponible o no soportado, pero el navegador sí traga HLS */
     player.src = url;
     player.play().catch(autoplayBlocked);
     if (!window.Hls)
       warn(I('circle-info')+' Reproduciendo con HLS nativo del navegador (hls.js no cargó).', 4000);
 
   } else {
-    /* PARCHE 6 · si es HLS y NO hay ninguna vía, avisamos claro */
     if (isHls && !window.Hls && !nativeHls){
       loading(false);
       warn(I('triangle-exclamation')+' Este navegador no puede reproducir HLS y hls.js no cargó. '+
@@ -1334,7 +1380,6 @@ function resetPlayer(){
   loading(false); syncPlayUI();
 }
 
-/* ---------- sin servidor no hay transcodificación ---------- */
 function cantPlay(why){
   if (state.index < 0) return;
   const it = state.items[state.index]; if (!it) return;
@@ -1345,33 +1390,36 @@ function cantPlay(why){
          '». Ese archivo trae un vídeo que el navegador no decodifica (MKV/HEVC/AV1 de 10 bits…). '+
          'Sin servidor no hay transcodificación: prueba otro canal.', 13000);
   } else {
-    warn(I('triangle-exclamation')+' El vídeo se atascó en «'+escapeHTML(clean(it.name))+
-         '». Prueba otro canal.', 8000);
+    warn(I('triangle-exclamation')+' «'+escapeHTML(clean(it.name))+
+         '» tarda demasiado en cargar o se quedó colgado. Dale a play de nuevo o prueba otro canal.', 8000);
   }
 }
 
 /* ---------- watchdog ---------- */
 setInterval(()=>{
   if (state.index < 0) return;
+
   const t = player.currentTime || 0;
   const advancing = !player.paused && !player.seeking && t > wdLast + 0.03;
   wdLast = t;
 
+  const buffering  = !player.paused && player.readyState < 3;
+  const loadingOn  = !$('#loading').hidden;
+
   if (advancing){
-    if (!$('#loading').hidden){ loading(false); $('#empty').hidden = true; }
+    if (loadingOn){ loading(false); $('#empty').hidden = true; }
     wdStuck = 0;
-    if (player.videoWidth === 0){ blackMs += 400; if (blackMs >= 2500){ blackMs=0; cantPlay('audio'); } }
+    if (player.videoWidth === 0){ blackMs += 400; if (blackMs >= 4000){ blackMs=0; cantPlay('audio'); } }
     else blackMs = 0;
-  } else if (!player.paused){
+  } else if (!player.paused && !buffering && !loadingOn){
     wdStuck++;
-    if (wdStuck >= 12){ wdStuck=0; cantPlay('stuck'); }
-  } else wdStuck = 0;
+    if (wdStuck >= 25){ wdStuck=0; cantPlay('stuck'); }
+  } else {
+    wdStuck = 0;
+  }
 }, 400);
 
-/* ============================================================
-   PARCHE 3 · savePos() robusto
-   Guarda la posición del canal ACTUAL con clamp de duración.
-   ============================================================ */
+/* ---------- savePos robusto ---------- */
 function savePos(){
   const it = state.items[state.index];
   if (!it) return;
@@ -1379,6 +1427,7 @@ function savePos(){
   if (!isFinite(abs) || abs < 5) return;
   const dur = player.duration;
   if (isFinite(dur) && dur > 0 && abs > dur - 20) return;
+  if (state.pending) return;              /* FIX 2 · no pisar la posición durante un seek pendiente */
   state.resume[it.url] = abs;
   store.set('loco.resume', state.resume);
 }
@@ -1436,9 +1485,7 @@ player.addEventListener('ended', ()=>{
   next(true);
 });
 
-/* ============================================================
-   PARCHE 2 · next() con shuffle sin repetir el actual
-   ============================================================ */
+/* ---------- next / prev ---------- */
 function next(auto=false){
   const p = pool();
   if (!p.length) return;
@@ -1446,7 +1493,6 @@ function next(auto=false){
   let i;
   if (state.shuffle){
     i = p[Math.floor(Math.random()*p.length)];
-    /* si hay más de un canal, nunca repetimos el actual */
     if (p.length > 1 && i === state.index)
       i = p[(p.indexOf(i)+1) % p.length];
   } else {
@@ -1471,7 +1517,7 @@ $('#btnNext').onclick = ()=>next();
 $('#btnPrev').onclick = prev;
 $('#search').oninput  = e => {
   state.filter = e.target.value;
-  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
+  renderLimit = PAGE_SIZE;
   render();
   syncClearUI();
 };
@@ -1479,7 +1525,7 @@ $('#search').oninput  = e => {
 $('#groupSel').onchange = e => {
   state.group = e.target.value;
   store.set('loco.group', state.group);
-  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset al filtrar */
+  renderLimit = PAGE_SIZE;
   renderGroups();
   render();
   $('#list').scrollTop = 0;
@@ -1489,7 +1535,6 @@ $('#groupSel').onchange = e => {
     : I('layer-group')+' Mostrando todas las categorías.', 3200);
 };
 
-/* PARCHE 4 · el overlay abre el panel */
 $('#empty').onclick = () => {
   if (!sideOn()) toggleSide();
   else {
@@ -1508,6 +1553,35 @@ $('#btnBase').onclick = (e) => {
   loadBase();
 };
 
+/* ---------- PARCHE UX · pestañas del modal ---------- */
+function showTab(which){
+  const mine = which === 'mine';
+  $('#tabMine').classList.toggle('active', mine);
+  $('#tabBase').classList.toggle('active', !mine);
+  $('#tabMine').setAttribute('aria-selected', String(mine));
+  $('#tabBase').setAttribute('aria-selected', String(!mine));
+  $('#paneMine').hidden = !mine;
+  $('#paneBase').hidden =  mine;
+
+  // PARCHE · el pie cambia según la pestaña
+  $('#dlgFoot').dataset.for = mine ? 'mine' : 'base';
+}
+$('#tabMine').onclick = () => showTab('mine');
+$('#tabBase').onclick = () => showTab('base');
+$('#btnBaseClose').onclick = closeModal;   // ← NUEVO
+
+/* ---------- PARCHE UX · contador de entradas en vivo ---------- */
+function updateM3uCount(){
+  const txt = $('#m3u').value;
+  const n = parseM3U(txt).length;
+  const c = $('#m3uCount');
+  if (!txt.trim()){ c.className = 'hintline'; c.textContent = '0 entradas detectadas'; return; }
+  if (n){ c.className = 'hintline ok'; c.innerHTML = I('circle-check') + ' ' + n + ' entradas detectadas'; }
+  else  { c.className = 'hintline err'; c.innerHTML = I('triangle-exclamation') + ' No parece una lista M3U válida'; }
+}
+$('#m3u').addEventListener('input', updateM3uCount);
+
+/* ---------- BASE desde el modal · ya NO cierra el diálogo ---------- */
 $('#btnBaseDlg').onclick = async () => {
   const hint = $('#baseHint');
   hint.className = 'hintline';
@@ -1515,8 +1589,9 @@ $('#btnBaseDlg').onclick = async () => {
 
   const ok = await loadBase();
   if (ok){
-    hint.innerHTML = I('circle-check')+' Lista base cargada ('+state.items.length+' canales) · solo lectura.';
-    closeModal();
+    hint.className = 'hintline ok';
+    hint.innerHTML = I('circle-check')+' Lista base cargada ('+state.items.length+
+                     ' canales) · solo lectura. Cierra este panel para verla.';
   } else {
     hint.className = 'hintline err';
     hint.innerHTML = I('triangle-exclamation')+' No pude leer <code>'+escapeHTML(BASE_M3U)+'</code>. '+
@@ -1552,7 +1627,7 @@ $('#btnReload').onclick = async ()=>{
   warn(I('rotate-right')+' Releyendo tu lista guardada…');
   state.items = await loadPlaylist();
   unmarkBase();
-  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset de paginación */
+  renderLimit = PAGE_SIZE;
   resetPlayer();
   renderGroups();
   render();
@@ -1588,7 +1663,7 @@ addEventListener('drop', async e=>{
   if (!items.length){ warn(I('triangle-exclamation')+' Ese archivo no tiene entradas válidas.', 6000); return; }
   state.items = items;
   unmarkBase();
-  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset de paginación */
+  renderLimit = PAGE_SIZE;
   resetPlayer();
   renderGroups();
   render();
@@ -1614,7 +1689,7 @@ function closeModal(){
 /* ---------- descargar la lista desde una URL ---------- */
 function setUrlHint(kind, html){
   const h = $('#urlHint');
-  h.className = 'hintline' + (kind === 'err' ? ' err' : '');
+  h.className = 'hintline' + (kind === 'err' ? ' err' : (kind === 'ok' ? ' ok' : ''));
   h.innerHTML = html;
 }
 $('#btnUrl').onclick = async ()=>{
@@ -1638,10 +1713,11 @@ $('#btnUrl').onclick = async ()=>{
     if (!/#EXTM3U|#EXTINF/i.test(t)) throw new Error('no parece una lista M3U');
 
     $('#m3u').value = t;
+    updateM3uCount();
     store.set('loco.lastUrl', url);
     const items = parseM3U(t);
     const cats  = new Set(items.map(it=>it.group||'General')).size;
-    setUrlHint('', I('circle-check')+' '+items.length+' entradas y '+cats+
+    setUrlHint('ok', I('circle-check')+' '+items.length+' entradas y '+cats+
                   ' categorías descargadas. Revísalas y pulsa <b>GUARDAR</b>.');
   }catch(err){
     setUrlHint('err', I('triangle-exclamation')+' '+escapeHTML(err.message)+
@@ -1661,11 +1737,11 @@ $('#btnClearUrl').onclick = () => {
 
 $('#btnClearM3u').onclick = () => {
   $('#m3u').value = '';
+  updateM3uCount();
   $('#m3u').focus();
 };
 
 async function openDialog(){
-  $('#m3u').value = 'Cargando la lista…';
   $('#m3uUrl').value = store.get('loco.lastUrl', '');
   setUrlHint('', 'Se descarga y se pega en el cuadro de abajo. Luego pulsa <b>GUARDAR</b> para dejarla fija.');
 
@@ -1675,26 +1751,40 @@ async function openDialog(){
     ? I('circle-check')+' Ahora mismo estás viendo la <b>lista base</b> ('+state.items.length+' canales). Tu lista guardada sigue intacta.'
     : 'Carga <code>'+escapeHTML(BASE_M3U)+'</code> para verla. <b>No se guarda y no sustituye a tu lista.</b>';
 
+  showTab('mine');
   openModal();
   $('#m3u').value = await loadRaw();
+  updateM3uCount();
 }
 $('#btnAdd').onclick    = openDialog;
 $('#btnCancel').onclick = closeModal;
 $('#btnReset').onclick  = async ()=>{
   $('#m3u').value = 'Cargando…';
   $('#m3u').value = await loadRaw();
+  updateM3uCount();
 };
+
+/* ---------- GUARDAR · con blindaje anti-DEMO ---------- */
 $('#btnSave').onclick = ()=>{
   const raw = $('#m3u').value.trim();
   const items = normalize(parseM3U(raw));
   if (!items.length){ warn(I('triangle-exclamation')+' La lista está vacía o mal formada. Revisa el formato.', 6000); return; }
+
+  // PARCHE · evita guardar la DEMO encima de una lista real
+  const isDemo = items.length === 1 && /big buck bunny/i.test(items[0].name);
+  const hadReal = (store.get('loco.items', []) || []).length > 1;
+  if (isDemo && hadReal){
+    warn(I('triangle-exclamation')+' Eso es la lista <b>DEMO</b>. No te la voy a guardar encima de tu lista real. '+
+         'Pega tu M3U o usa <b>BASE</b>.', 8000);
+    return;
+  }
 
   store.set('loco.raw', raw);
   store.set('loco.items', items);
   state.items = items;
 
   unmarkBase();
-  renderLimit = PAGE_SIZE;     /* PARCHE 7 · reset de paginación */
+  renderLimit = PAGE_SIZE;
   resetPlayer();
   renderGroups();
   render();
@@ -1723,8 +1813,15 @@ $('#btnSave').onclick = ()=>{
   syncClearUI();
   syncReloadUI();
 
+  /* PARCHE UX · aviso si solo está la lista DEMO */
+  const isDemo = state.items.length === 1 &&
+                 /big buck bunny/i.test(state.items[0].name);
+
   if (!state.items.length){
     warn(I('triangle-exclamation')+' No encontré la lista. Pulsa «LISTA» y pega tu M3U.', 0);
+  } else if (isDemo){
+    warn(I('circle-info')+' Estás viendo la lista <b>DEMO</b> (Big Buck Bunny). '+
+         'Pulsa <b>LISTA</b> o <b>BASE</b> para cargar canales reales.', 0);
   } else {
     const cats = groupMap().size;
     warn(I('circle-check')+' '+state.items.length+' canales · '+cats+
