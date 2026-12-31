@@ -6,7 +6,7 @@
 Reproductor IPTV sin servidor, sin proxy y sin instalación. Todo vive en un único archivo index.html que se abre directamente en el navegador.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/dzh0ni/iPTV-FREE-LIST/master/logo.png"
+  <img src="https://raw.githubusercontent.com/dzh0ni/iptvfreelist/refs/heads/main/Imagenes/IPTV_Free_List.png"
        alt="IPTV Free List" width="260" referrerpolicy="no-referrer">
 </p>
 
@@ -75,9 +75,11 @@ Todo el código vive en un único archivo para facilitar su despliegue en cualqu
 
 La lista pública se lee desde:
 
+```text
 https://raw.githubusercontent.com/dzh0ni/iPTV-FREE-LIST/master/iptvfreelist.m3u
+```
 
-Esta lista se carga en modo solo lectura: no se puede editar ni borrar desde la interfaz, solo reproducir sus canales.
+Esta lista se carga en **modo solo lectura**: no se puede editar ni borrar desde la interfaz, solo reproducir sus canales.
 
 ### 🔀 Cambiar la ruta o URL de la lista BASE
 
