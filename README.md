@@ -15,21 +15,26 @@ Reproductor IPTV sin servidor, sin proxy y sin instalación. Todo vive en un ún
 ## 🚀 Uso
 
 1. Clona o descarga el repositorio.
-2. Abre el archivo index.html en tu navegador.
+2. Abre el archivo `index.html` en tu navegador.
 3. No requiere servidor ni instalación.
 
+```bash
 git clone https://github.com/dzh0ni/iptvfreelist.git
 cd iptvfreelist
-# Abre index.html en tu navegador
+```
+
+4. Abre index.html en tu navegador
 
 ---
 
-## 🧭 Estructura del proyecto
+## 📁 Estructura del proyecto
 
+```text
 iptvfreelist/
 ├── index.html      # Aplicación completa (HTML + CSS + JS)
-├── LICENSE
-└── README.md
+├── LICENSE         # Licencia del proyecto
+└── README.md       # Documentación del proyecto
+```
 
 Todo el código vive en un único archivo para facilitar su despliegue en cualquier hosting estático (Netlify, Vercel, GitHub Pages, servidor propio, etc.).
 
@@ -72,7 +77,38 @@ La lista pública se lee desde:
 
 https://raw.githubusercontent.com/dzh0ni/iPTV-FREE-LIST/master/iptvfreelist.m3u
 
-Mayús + clic en el botón BASE permite indicar otra ruta o URL.
+Esta lista se carga en modo solo lectura: no se puede editar ni borrar desde la interfaz, solo reproducir sus canales.
+
+### 🔀 Cambiar la ruta o URL de la lista BASE
+
+Mayús + clic sobre el botón BASE abre un cuadro donde puedes indicar otra ruta o URL.
+
+- Acepta una URL completa (http / https) o una ruta relativa.
+- La nueva dirección se guarda en localStorage y se recuerda en la próxima visita.
+- Para volver a la lista original, deja el campo vacío y confirma.
+
+### 🧩 Cómo se interpreta la lista
+
+- Cada entrada se lee como canal independiente.
+- El nombre del canal se toma del atributo tvg-name o, si no existe, del título tras la coma.
+- La categoría se toma de group-title y alimenta el filtro de categorías.
+- El logo se toma de tvg-logo (ver motor de logos más abajo).
+
+### 📥 Añadir tu propia lista
+
+Además de la BASE, puedes cargar listas propias de tres formas:
+
+1. Pegar el contenido M3U directamente en el área de texto.
+2. Cargar desde una URL externa.
+3. Arrastrar un archivo .m3u o .m3u8 sobre la ventana.
+
+Las listas propias se guardan aparte de la BASE, así que puedes tener ambas a la vez sin que se mezclen.
+
+### ⚠️ Notas
+
+- Si la lista BASE no responde, la app sigue funcionando con tus listas propias.
+- Las URL deben ser accesibles públicamente; las que requieren cabeceras especiales pueden no cargar.
+- Evita listas enormes (miles de canales) si notas lentitud al abrir la app.
 
 ---
 
