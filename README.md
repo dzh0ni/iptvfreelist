@@ -2,14 +2,25 @@
 
 # 📺 IPTV Free List · Player
 
+<p align="center">
+  <a href="https://dzh0ni.github.io/iptvfreelist/">
+    <img src="https://img.shields.io/badge/▶_Demo_en_vivo-Abrir_Player-00c853?style=for-the-badge" alt="Demo en vivo">
+  </a>
+</p>
+
 ## 📝 Descripción
 
 IPTV Free List · Player es un reproductor IPTV ligero y gratuito que funciona directamente en el navegador, Carga listas de canales en formato M3U y las reproduce al instante con una interfaz limpia, rápida y adaptada tanto a escritorio como a móvil.
 Pensado para quien quiere ver TV online sin complicaciones: abres el index.html, pegas tu lista y a ver. Nada de apps pesadas, cuentas ni registros.
 
+
 ---
 
 ## 🚀 Uso
+
+**▶️ Pruébalo online:** [**dzh0ni.github.io/iptvfreelist**](https://dzh0ni.github.io/iptvfreelist/)
+
+O ejecútalo en local:
 
 1. Clona o descarga el repositorio.
 2. Entra en la carpeta y abre `index.html` en tu navegador.
