@@ -24,7 +24,17 @@ O ejecútalo en local:
 git clone https://github.com/dzh0ni/iptvfreelist.git
 cd iptvfreelist
 ```
-4. Abre `index.html` en tu navegador.
+4. Luego abre `IPTV_Adapter_Conversion.html` en tu navegador. ✅
+
+---
+
+### 📦 Descarga el ZIP
+
+1. Ve al repositorio: [github.com/dzh0ni/iptvfreelist](https://github.com/dzh0ni/IPTV-Adapter-Conversion)
+2. Clic en **`< > Code`** → **`Download ZIP`**.
+3. Descomprime y abre `index.html`.
+
+> 🔗 **Enlace directo:** `https://github.com/dzh0ni/iptvfreelist/archive/refs/heads/main.zip`
 
 ---
 
