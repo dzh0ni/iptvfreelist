@@ -4,7 +4,7 @@
 
 ## 📝 Descripción
 
-IPTV Free List · Player es un reproductor IPTV ligero y gratuito que funciona directamente en el navegador, Carga listas de canales en formato M3U y las reproduce al instante con una interfaz limpia, rápida y adaptada tanto a escritorio como a móvil.
+IPTV Free List · Player es un reproductor IPTV ligero y gratuito que funciona directamente en el navegador. Carga listas de canales en formato M3U y las reproduce al instante con una interfaz limpia, rápida y adaptada tanto a escritorio como a móvil.
 Pensado para quien quiere ver TV online sin complicaciones: abres el index.html, pegas tu lista y a ver. Nada de apps pesadas, cuentas ni registros.
 
 
@@ -24,7 +24,7 @@ O ejecútalo en local:
 git clone https://github.com/dzh0ni/iptvfreelist.git
 cd iptvfreelist
 ```
-4. Abre index.html en tu navegador
+4. Abre `index.html` en tu navegador.
 
 ---
 
