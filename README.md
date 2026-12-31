@@ -1,3 +1,5 @@
+![logo](https://raw.githubusercontent.com/dzh0ni/iptvfreelist/refs/heads/main/Imagenes/IPTV_Free_List.png)
+
 # 📺 IPTV Free List · Player
 
 [![Demo](https://img.shields.io/badge/Demo-en%20vivo-7cff4d?style=for-the-badge)](https://dzh0ni.github.io/iptvfreelist/)
@@ -5,24 +7,18 @@
 
 Reproductor IPTV sin servidor, sin proxy y sin instalación. Todo vive en un único archivo index.html que se abre directamente en el navegador.
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/dzh0ni/iptvfreelist/refs/heads/main/Imagenes/IPTV_Free_List.png"
-       alt="IPTV Free List" width="260" referrerpolicy="no-referrer">
-</p>
-
 ---
 
 ## 🚀 Uso
 
 1. Clona o descarga el repositorio.
-2. Abre el archivo `index.html` en tu navegador.
+2. Entra en la carpeta y abre `index.html` en tu navegador.
 3. No requiere servidor ni instalación.
 
 ```bash
 git clone https://github.com/dzh0ni/iptvfreelist.git
 cd iptvfreelist
 ```
-
 4. Abre index.html en tu navegador
 
 ---
