@@ -5,8 +5,6 @@
 [![Demo](https://img.shields.io/badge/Demo-en%20vivo-7cff4d?style=for-the-badge)](https://dzh0ni.github.io/iptvfreelist/)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-blue?style=for-the-badge)](LICENSE)
 
-Reproductor IPTV sin servidor, sin proxy y sin instalación. Todo vive en un único archivo index.html que se abre directamente en el navegador.
-
 ---
 
 ## 🚀 Uso
