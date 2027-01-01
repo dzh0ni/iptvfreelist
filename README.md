@@ -42,6 +42,8 @@ cd iptvfreelist
 
 ```text
 iptvfreelist/
+├── assets          # Recurso adicionales
+├── stream          # Listas publicas M3U
 ├── index.html      # Aplicación completa (HTML + CSS + JS)
 ├── LICENSE         # Licencia del proyecto
 └── README.md       # Documentación del proyecto
