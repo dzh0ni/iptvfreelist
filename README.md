@@ -135,6 +135,13 @@ Las listas propias se guardan aparte de la BASE, así que puedes tener ambas a l
 
 ---
 
+## 🤝 Contribuciones
+
+Las contribuciones son bienvenidas. Si tienes ideas para mejorar este repositorio o encuentras algún problema, siéntete libre de abrir un pull request o issue.
+Al enviar una contribución aceptas que se publique bajo la licencia de este repositorio.
+
+---
+
 ## 📄 Licencia
 
 Este repositorio (el código, la estructura y los textos) se publica bajo la licencia incluida en el archivo `LICENSE`.
