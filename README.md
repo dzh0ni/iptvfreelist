@@ -42,11 +42,13 @@ cd iptvfreelist
 
 ```text
 iptvfreelist/
+├── Imagenes/
+│   └── IPTV_Free_List.png   # Logo / banner del proyecto
 ├── assets          # Recurso adicionales
 ├── stream          # Listas publicas M3U
-├── index.html      # Aplicación completa (HTML + CSS + JS)
 ├── LICENSE         # Licencia del proyecto
-└── README.md       # Documentación del proyecto
+├── README.md       # Documentación del proyecto
+└── index.html      # Aplicación completa (HTML + CSS + JS)
 ```
 
 Todo el código vive en un único archivo para facilitar su despliegue en cualquier hosting estático (Netlify, Vercel, GitHub Pages, servidor propio, etc.).
